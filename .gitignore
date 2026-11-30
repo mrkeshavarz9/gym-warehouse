@@ -1,0 +1,7 @@
+.env
+__pycache__/
+.ipynb_checkpoints/
+.vscode/
+*.csv
+logs/
+.pytest_cache/
