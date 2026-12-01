@@ -33,6 +33,41 @@ members = [
     ("Ethan Hall", "yearly", "GYM-1020", date(2024, 12, 29)),
 ]
 
+holidays = {
+    date(2025, 1, 1),    # New Year's Day
+    date(2025, 1, 27),   # Australia Day (observed)
+    date(2025, 4, 18),   # Good Friday
+    date(2025, 4, 19),   # Easter Saturday
+    date(2025, 4, 20),   # Easter Sunday
+    date(2025, 4, 21),   # Easter Monday
+    date(2025, 4, 25),   # Anzac Day
+    date(2025, 6, 9),    # King's Birthday
+    date(2025, 10, 6),   # Labour Day
+    date(2025, 12, 25),  # Christmas Day
+    date(2025, 12, 26),  # Boxing Day
+}
+
+def build_date_row(d):
+    date_key = int(d.strftime("%Y%m%d"))
+    full_date = d
+    day_name = d.strftime("%A")
+    year = d.year
+    quarter = (d.month - 1) // 3 + 1
+    month = d.month
+    is_weekend = d.weekday() >= 5
+    is_holiday = d in holidays
+    row = (date_key, full_date, day_name, year, quarter, month, is_weekend, is_holiday)
+    return row
+
+
+date_rows = []
+start = date(2025, 1, 1)
+end = date(2025, 12, 31)
+d = start
+while d <= end:
+    row = build_date_row(d)
+    date_rows.append(row)
+    d = d + timedelta(days=1)
 
 
 def load_branches(cur):
@@ -49,12 +84,21 @@ def load_members(cur):
         ON CONFLICT (card_number) DO NOTHING
 """, members)
     
+def load_dates(cur):
+    cur.executemany("""
+        INSERT INTO dim_date (date_key, full_date, day_name, year, quarter, month, is_weekend, is_holiday)
+        VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+        ON CONFLICT (date_key) DO NOTHING
+""", date_rows)
+
 
 def load_dimension(choice, cur):
     if choice == "branches":
         load_branches(cur)
     elif choice == "members":
         load_members(cur)
+    elif choice == "dates":
+        load_dates(cur)
     else:
         raise ValueError (f"Unknown dimension: {choice}")
 
