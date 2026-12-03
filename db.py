@@ -21,3 +21,11 @@ def get_connection():
     password=password
     )
     return conn
+
+def get_ids(cur, id_column, table):
+    cur.execute(f"SELECT {id_column} FROM {table}")
+    rows = cur.fetchall()
+    ids = []
+    for row in rows:
+        ids.append(row[0])
+    return ids
