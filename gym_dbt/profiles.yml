@@ -1,0 +1,12 @@
+gym_dbt:
+  target: dev
+  outputs:
+    dev:
+      type: postgres
+      host: "{{ env_var('DB_HOST', '127.0.0.1') }}"
+      port: "{{ env_var('DB_PORT', '5434') | as_number }}"
+      user: gym_admin
+      password: "{{ env_var('POSTGRES_PASSWORD') }}"
+      dbname: gym_db
+      schema: analytics
+      threads: 1

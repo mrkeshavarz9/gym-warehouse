@@ -1,0 +1,10 @@
+version: 2
+
+sources:
+  - name: gym_db
+    schema: public
+    tables:
+      - name: dim_member
+      - name: dim_branch
+      - name: dim_date
+      - name: fact_checkins
