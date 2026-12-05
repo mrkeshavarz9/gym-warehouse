@@ -1,0 +1,21 @@
+version: 2
+
+models:
+  - name: branch_visits_per_member
+    columns:
+      - name: branch_name
+        data_tests:
+          - unique
+          - not_null
+  - name: checkins_by_membership_type
+    columns:
+      - name: membership_type
+        data_tests:
+          - unique
+          - not_null
+  - name: inactive_members
+    columns:
+      - name: card_number
+        data_tests:
+          - unique
+          - not_null
