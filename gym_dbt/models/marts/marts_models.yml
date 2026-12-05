@@ -2,20 +2,25 @@ version: 2
 
 models:
   - name: branch_visits_per_member
+    description: "One row per branch, with total check-ins, distinct members and check-ins per member."
     columns:
       - name: branch_name
         data_tests:
           - unique
           - not_null
   - name: checkins_by_membership_type
+    description: "One row per membership type, with total distinct members, check-ins and check-ins per member. Members with no check-ins are included, so the averages are not inflated."
     columns:
       - name: membership_type
         data_tests:
           - unique
           - not_null
   - name: inactive_members
+    description: "One row per member with no check-ins in December 2025, the latest month in the data."
     columns:
       - name: card_number
         data_tests:
           - unique
           - not_null
+  - name: busiest_hours
+    description: "One row per branch, day of week and hour, with total check-ins."
