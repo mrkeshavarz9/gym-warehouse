@@ -1,0 +1,57 @@
+version: 2
+
+models:
+  - name: stg_members
+    columns:
+      - name: member_id
+        data_tests:
+          - unique
+          - not_null
+      - name: card_number
+        data_tests:
+          - unique
+      - name: membership_type
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['monthly', 'yearly']
+  - name: stg_branches
+    columns:
+      - name: branch_id
+        data_tests:
+          - unique
+          - not_null
+      - name: branch_name
+        data_tests:
+          - unique
+  - name: stg_dates
+    columns:
+      - name: date_key
+        data_tests:
+          - unique
+          - not_null
+  - name: stg_checkins
+    columns:
+      - name: checkin_id
+        data_tests:
+          - unique
+          - not_null
+      - name: branch_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_branches')
+                field: branch_id
+      - name: member_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_members')
+                field: member_id
+      - name: date_key
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_dates')
+                field: date_key
+
