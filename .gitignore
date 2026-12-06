@@ -5,3 +5,5 @@ __pycache__/
 *.csv
 logs/
 .pytest_cache/
+airflow/logs/
+airflow/config/airflow.cfg
