@@ -4,7 +4,7 @@
 
 A data warehouse for a fictional chain of gyms in Sydney, Australia, with four branches and monthly and yearly memberships. It records every member check-in and answers the questions a gym manager asks about attendance. 🏋️
 
-Check-ins are modelled as a **star schema** in **PostgreSQL**, loaded with **Python**, transformed and tested with **dbt**, and the Python code is covered by **pytest** unit tests that run on every push with **GitHub Actions**.
+Check-ins are modelled as a **star schema** in **PostgreSQL**, loaded with **Python**, transformed and tested with **dbt**, orchestrated daily by **Apache Airflow**, and the Python code is covered by **pytest** unit tests that run on every push with **GitHub Actions**.
 
 This project was built solo and from scratch, as a second pass over the full data-warehouse lifecycle after the [coffee-shop-warehouse](https://github.com/mrkeshavarz9/coffee-shop-warehouse) project.
 
@@ -30,6 +30,7 @@ Each question is answered by one dbt mart (see [Results](#results)).
 - **PostgreSQL 15**, running in **Docker** (Docker Compose)
 - **Python**: `psycopg2` for loading, `python-dotenv` for settings and secrets
 - **dbt Core 1.11** with the **dbt-postgres** adapter: sources, staging and mart models, data tests and documentation
+- **Apache Airflow 3** (official Docker Compose setup) for scheduling and orchestration
 - **pytest** for unit tests, and **GitHub Actions** for continuous integration (CI)
 - **SQL**: joins across the star schema, `LEFT JOIN` for members with no activity, aggregation and normalisation
 - **Git / GitHub**
@@ -79,6 +80,21 @@ dim_date         ──────────→   stg_dates          ──�
 fact_checkins    ──────────→   stg_checkins       ──┘     checkins_by_membership_type
                                                            inactive_members
 ```
+
+### The Airflow DAG
+
+The pipeline runs daily as the Airflow DAG **`gym_daily`**:
+
+```
+[load_branches] ──┐
+[load_members]  ──┼──→ [load_facts] ──→ [dbt_build]
+[load_dates]    ──┘
+```
+
+- The three dimensions load **in parallel**: they do not depend on each other.
+- `load_facts` waits for **all three**. It reads branch and member IDs, and every `date_key` must already exist in `dim_date` because of the foreign key.
+- `dbt_build` builds every model and runs every test. Because the marts are built by dbt itself, no separate report task is needed: if a test fails, the run is marked failed.
+- Every task retries **2 times, 1 minute apart**.
 
 ### Loading (Python)
 
@@ -242,7 +258,30 @@ dbt debug          # should end with "All checks passed!"
 dbt build          # 8 models and 21 tests
 ```
 
-### 4. Unit tests
+### 4. Airflow
+
+```bash
+cd airflow
+
+# airflow/.env (git-ignored) should contain:
+#   AIRFLOW_UID=50000
+#   _PIP_ADDITIONAL_REQUIREMENTS=python-dotenv dbt-core~=1.11.0 dbt-postgres~=1.11.0
+
+docker compose up airflow-init     # first time only
+docker compose up -d
+```
+
+Open `http://localhost:8080`, unpause **`gym_daily`** and trigger it.
+
+Changes made to the official Airflow `docker-compose.yaml`:
+- the project folder is mounted into the containers at `/opt/airflow/project`
+- the project `.env` is added to the shared `env_file` list, so the containers receive the database password
+- `DB_HOST: host.docker.internal` and `DB_PORT: '5434'` are added to the shared environment, because inside a container `127.0.0.1` means the container itself
+- example DAGs are switched off
+
+The setup was reused from the coffee-shop-warehouse project; only the database port changed.
+
+### 5. Unit tests
 
 ```bash
 pytest -v
@@ -270,6 +309,10 @@ gym-warehouse/
 │   └── test_load_facts.py
 ├── .github/workflows/
 │   └── tests.yml              # GitHub Actions: run pytest on every push
+├── airflow/
+│   ├── docker-compose.yaml    # official Airflow 3 setup, with the changes above
+│   └── dags/
+│       └── gym_daily.py
 └── gym_dbt/
     ├── dbt_project.yml        # views for staging, tables for marts
     ├── profiles.yml           # connection via environment variables (no secrets)
@@ -285,7 +328,6 @@ gym-warehouse/
 
 ## Next steps
 
-- Orchestrate the pipeline with **Airflow** (each dimension as its own task, then the facts, then `dbt build` as a quality gate)
 - Load check-ins **incrementally** by date instead of a full refresh
 - Make "the last month" in `inactive_members` relative to the latest date in the data instead of a fixed December 2025
 - Run `dbt build` against a test database in CI
